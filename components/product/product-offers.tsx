@@ -24,6 +24,7 @@ import { localStoreLabel } from "@/lib/store-label";
 import { useProductExtras } from "@/components/product/use-product-extras";
 import { RangeFilter, type Range } from "@/components/catalog/range-filter";
 import { Pager } from "@/components/ui/pager";
+import { LoadMore } from "@/components/ui/load-more";
 import { FilterChips, type Chip } from "@/components/ui/filter-chips";
 import {
   CollapseBody,
@@ -32,7 +33,12 @@ import {
 } from "@/components/ui/collapse";
 import type { ProductOffer } from "@/lib/api/product";
 import type { CurrencyRate } from "@/lib/api/currency";
-import { buildCurrencies, formatIn, UAH, type Currency } from "@/lib/money";
+import {
+  buildCurrencies,
+  formatCompact,
+  UAH,
+  type Currency,
+} from "@/lib/money";
 import { formatStamp } from "@/lib/format-date";
 import { cn } from "@/lib/cn";
 
@@ -109,7 +115,7 @@ function bounds(values: number[]): Range {
 
 /** «1 000 ГРН» у макеті: валюта великими літерами */
 const money = (uah: number, currency: Currency) =>
-  formatIn(uah, currency).toUpperCase();
+  formatCompact(uah, currency).toUpperCase();
 
 /* ---------------------------------------------------- Бічна панель */
 
@@ -213,7 +219,7 @@ function PriceTip({
           <span>
             <span>Роздрібна ціна: </span>
             <span className="text-muted">
-              {formatIn(offer.retailPrice, currency)}
+              {formatCompact(offer.retailPrice, currency)}
             </span>
           </span>
         )}
@@ -223,7 +229,7 @@ function PriceTip({
             {offer.discounts.map((d) => (
               <span key={d.name} className="flex justify-between gap-5">
                 <span>{d.name}</span>
-                <span>{formatIn(d.price, currency)}</span>
+                <span>{formatCompact(d.price, currency)}</span>
               </span>
             ))}
           </>
@@ -306,7 +312,9 @@ function OfferLine({
   const withTitle = (icon: React.ReactNode) =>
     store?.iconTitle ? (
       <Tooltip label={store.iconTitle} className="shrink-0" trigger={icon}>
-        <span className="font-semibold">{store.iconTitle}</span>
+        <span className="block max-w-[220px] font-semibold">
+          {store.iconTitle}
+        </span>
       </Tooltip>
     ) : (
       icon
@@ -340,9 +348,9 @@ function OfferLine({
   );
 
   return (
-    <div className="grid min-h-9 grid-cols-[164px_32px_64px_88px] items-center gap-x-1.5 md:grid-cols-[200px_30px_70px_140px] md:gap-x-5 lg:grid-cols-[204px_38px_80px_128px] lg:gap-[22px]">
-      <div className="flex min-w-0 items-center gap-2.5 lg:gap-3">
-        <span className="flex w-[84px] shrink-0 items-center gap-1 lg:w-[88px]">
+    <div className="grid min-h-9 grid-cols-[minmax(0,1fr)_24px_86px_76px] items-center gap-x-1 md:grid-cols-[200px_36px_112px_110px] md:gap-x-3.5 lg:grid-cols-[204px_38px_112px_120px] lg:gap-3.5">
+      <div className="flex min-w-0 items-center gap-1.5 md:gap-2.5 lg:gap-3">
+        <span className="flex w-[76px] shrink-0 items-center gap-1 md:w-[84px] lg:w-[88px]">
           {store?.isLocal ? (
             withTitle(<StoreIcon fallback="storage" className="h-5 lg:h-6" />)
           ) : (
@@ -414,7 +422,8 @@ function OfferLine({
       <span className="flex flex-col items-start justify-end whitespace-nowrap">
         {discounted && (
           <span className="tnum text-[12px] leading-[1.33] text-muted line-through">
-            {offer.retailPrice != null && formatIn(offer.retailPrice, currency)}
+            {offer.retailPrice != null &&
+              formatCompact(offer.retailPrice, currency)}
           </span>
         )}
         {offer.price != null && (
@@ -425,7 +434,7 @@ function OfferLine({
                 discounted ? "text-[#ff0028]" : "text-shop-black",
               )}
             >
-              {formatIn(offer.price, currency)}
+              {formatCompact(offer.price, currency)}
             </span>
           </PriceTip>
         )}
@@ -433,6 +442,7 @@ function OfferLine({
 
       <BuyButton
         compact
+        className="max-md:px-1 max-md:text-[14px]"
         offerId={offer.id}
         disabled={!available}
         label={`${product.brand ?? ""} ${product.num}`}
@@ -495,12 +505,12 @@ function ColumnsHead({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "grid grid-cols-[164px_32px_64px_88px] gap-x-1.5 text-[12px] font-semibold leading-[1.33] text-shop-black md:grid-cols-[200px_30px_70px_140px] md:gap-x-5 lg:grid-cols-[204px_38px_80px_128px] lg:gap-[22px] lg:text-[16px] lg:leading-[1.5]",
+        "grid grid-cols-[minmax(0,1fr)_24px_86px_76px] gap-x-1 text-[12px] font-semibold leading-[1.33] text-shop-black md:grid-cols-[200px_36px_112px_110px] md:gap-x-3.5 lg:grid-cols-[204px_38px_112px_120px] lg:gap-3.5 lg:text-[16px] lg:leading-[1.5]",
         className,
       )}
     >
       <span>Дні доставки</span>
-      <span>К-ть</span>
+      <span className="whitespace-nowrap">К-ть</span>
       <span>Ціна</span>
       <span />
     </div>
@@ -666,6 +676,25 @@ function ProductInfo({ product }: { product: OfferProduct }) {
 }
 
 /**
+ * Сторінки списку: номер перемикає сторінку, «Показати ще» дописує наступну
+ * під уже показаними. Після зміни фільтрів номери тримаються в межах списку.
+ */
+function usePaged(count: number, perPage: number) {
+  const [state, setState] = useState({ page: 1, through: 1 });
+  const pages = Math.max(1, Math.ceil(count / perPage));
+  const current = Math.min(state.page, pages);
+  const through = Math.max(current, Math.min(state.through, pages));
+
+  return {
+    current,
+    through,
+    pages,
+    setPage: (page: number) => setState({ page, through: page }),
+    showMore: () => setState({ page: current, through: through + 1 }),
+  };
+}
+
+/**
  * Товар зі складами. Десктоп: ліворуч значки й назва, праворуч склади.
  * Планшет: значки з назвами колонок у першому рядку, назва й склади
  * під ними. «Показати всі» — справа під складами.
@@ -682,11 +711,12 @@ function ProductBlock({
   maxCount: number;
 }) {
   const [all, setAll] = useState(false);
-  const [page, setPage] = useState(1);
-  const pages = Math.ceil(offers.length / OFFERS_PER_PAGE);
-  const current = Math.min(page, Math.max(1, pages));
+  const { current, through, pages, setPage, showMore } = usePaged(
+    offers.length,
+    OFFERS_PER_PAGE,
+  );
   const shown = all
-    ? offers.slice((current - 1) * OFFERS_PER_PAGE, current * OFFERS_PER_PAGE)
+    ? offers.slice((current - 1) * OFFERS_PER_PAGE, through * OFFERS_PER_PAGE)
     : offers.slice(0, LINES);
 
   const lines = (
@@ -718,12 +748,18 @@ function ProductBlock({
   );
 
   const pager = all && (
-    <Pager
-      current={current}
-      total={pages}
-      onChange={setPage}
-      className="w-full"
-    />
+    <>
+      {through < pages && (
+        <LoadMore onClick={showMore} className="self-center" />
+      )}
+      <Pager
+        current={current}
+        through={through}
+        total={pages}
+        onChange={setPage}
+        className="w-full"
+      />
+    </>
   );
 
   return (
@@ -1148,16 +1184,11 @@ export function ProductOffers({
   };
 
   const [analoguesOpen, setAnaloguesOpen] = useState(false);
-  const [analoguePage, setAnaloguePage] = useState(1);
-  const analoguePages = Math.ceil(analogueBlocks.length / ANALOGUES_PER_PAGE);
-  const currentAnaloguePage = Math.min(
-    analoguePage,
-    Math.max(1, analoguePages),
-  );
+  const analoguePaged = usePaged(analogueBlocks.length, ANALOGUES_PER_PAGE);
   const analogueShown = analoguesOpen
     ? analogueBlocks.slice(
-        (currentAnaloguePage - 1) * ANALOGUES_PER_PAGE,
-        currentAnaloguePage * ANALOGUES_PER_PAGE,
+        (analoguePaged.current - 1) * ANALOGUES_PER_PAGE,
+        analoguePaged.through * ANALOGUES_PER_PAGE,
       )
     : analogueBlocks.slice(0, LINES);
 
@@ -1460,11 +1491,19 @@ export function ProductOffers({
                     </section>
                   ))}
 
+                  {analoguesOpen &&
+                    analoguePaged.through < analoguePaged.pages && (
+                      <LoadMore
+                        onClick={analoguePaged.showMore}
+                        className="self-center"
+                      />
+                    )}
                   {analoguesOpen && (
                     <Pager
-                      current={currentAnaloguePage}
-                      total={analoguePages}
-                      onChange={setAnaloguePage}
+                      current={analoguePaged.current}
+                      through={analoguePaged.through}
+                      total={analoguePaged.pages}
+                      onChange={analoguePaged.setPage}
                     />
                   )}
                   {analogueBlocks.length > LINES && (

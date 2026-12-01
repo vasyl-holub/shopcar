@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Dropdown } from "@/components/ui/dropdown";
 import { ShopIcon } from "@/components/ui/shop-icon";
 import { Pagination } from "@/components/ui/pagination";
+import { LoadMore } from "@/components/ui/load-more";
 import { ProductCard } from "@/components/shop/product-card";
 import type { ProductListItem } from "@/lib/api/product";
 import type { CurrencyRate } from "@/lib/api/currency";
@@ -185,18 +185,9 @@ export function CatalogListing({
               ))}
             </div>
             {through < pages && (
-              <button
-                type="button"
-                onClick={showMore}
-                disabled={loading}
-                className="flex cursor-pointer items-center gap-2.5 px-2.5 py-2 text-[16px] font-semibold uppercase leading-[1.5] text-orange transition-opacity hover:opacity-80 disabled:cursor-default disabled:opacity-60"
-              >
-                <RefreshCw
-                  aria-hidden
-                  className={cn("size-6", loading && "animate-spin")}
-                />
+              <LoadMore onClick={showMore} loading={loading}>
                 {failed ? "Не вдалося, ще раз" : "Показати ще товари"}
-              </button>
+              </LoadMore>
             )}
             <Pagination
               current={page}

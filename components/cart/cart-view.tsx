@@ -403,7 +403,7 @@ function CartRow({
           const title = item.store?.iconTitle?.trim();
           return title ? (
             <Tooltip label={title} className="shrink-0" trigger={icon}>
-              <span className="font-semibold">{title}</span>
+              <span className="block max-w-[220px] font-semibold">{title}</span>
             </Tooltip>
           ) : (
             icon

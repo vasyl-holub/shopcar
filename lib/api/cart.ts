@@ -375,29 +375,49 @@ export async function canChangeDelivery(): Promise<boolean> {
   }
 }
 
-const CART_COUNT = /* GraphQL */ `
-  query CartCount {
+const CART_COUNT_ID = /* GraphQL */ `
+  query CartCountId {
     cartAll {
       edges {
-        totalCount
-        existActive
+        id
+      }
+    }
+  }
+`;
+
+const CART_COUNT_ITEMS = /* GraphQL */ `
+  query CartCountItems($cartId: ID) {
+    cartItemAll(cartId: $cartId) {
+      edges {
+        id
       }
     }
   }
 `;
 
 /**
- * Лише кількість позицій для значка в шапці. Окремий легкий запит,
+ * Лише кількість позицій для значка в шапці. Окремі легкі запити,
  * щоб не тягнути весь кошик із товарами й цінами заради одного числа.
+ *
+ * Рахуємо самі позиції того ж кошика, що й на сторінці. `totalCount` і
+ * `existActive` кошика бачать лише відмічені товари: після зняття всіх
+ * відміток вони нульові, а значок зникати не має.
  */
 export async function getCartCount(): Promise<number> {
   const auth = await getApiAuth();
   try {
-    const data = await gql<{
-      cartAll: { edges: { totalCount: number | null; existActive: boolean }[] };
-    }>(CART_COUNT, { auth });
-    const cart = data.cartAll.edges.find((c) => c.existActive);
-    return cart?.totalCount ?? 0;
+    const list = await gql<{ cartAll: { edges: { id: string }[] } }>(
+      CART_COUNT_ID,
+      { auth },
+    );
+    const cart = list.cartAll.edges[0];
+    if (!cart) return 0;
+
+    const data = await gql<{ cartItemAll: { edges: { id: string }[] } }>(
+      CART_COUNT_ITEMS,
+      { auth, variables: { cartId: cart.id } },
+    );
+    return data.cartItemAll.edges.length;
   } catch {
     return 0;
   }

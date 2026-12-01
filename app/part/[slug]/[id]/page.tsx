@@ -177,12 +177,14 @@ export default async function PartPage({
                       key={`${row.label}-${i}`}
                       className="flex items-end gap-2"
                     >
-                      <dt className="shrink-0">{row.label}:</dt>
+                      {/* Довга назва характеристики переноситься, а не
+                          розпирає сторінку вбік */}
+                      <dt className="min-w-0 break-words">{row.label}:</dt>
                       <span
                         aria-hidden
-                        className="mb-1.5 h-0 flex-1 border-b border-[#e6e6e6]"
+                        className="mb-1.5 h-0 min-w-4 flex-1 border-b border-[#e6e6e6]"
                       />
-                      <dd className="w-[150px] shrink-0 font-semibold">
+                      <dd className="w-[150px] shrink-0 break-words font-semibold">
                         {row.value}
                       </dd>
                     </div>

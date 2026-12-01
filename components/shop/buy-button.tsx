@@ -39,7 +39,7 @@ export function BuyButton({
           className,
           "cursor-not-allowed border-line text-[12px] text-muted lg:text-[14px]",
           compact &&
-            "h-auto min-h-[42px] whitespace-normal px-2 py-1 text-center text-[12px] leading-[1.2] lg:text-[12px]",
+            "h-auto min-h-[42px] whitespace-normal px-2 py-1 text-center text-[12px] leading-[1.2] max-md:px-0.5 max-md:text-[11px] lg:text-[12px]",
         )}
       >
         НЕМАЄ В НАЯВНОСТІ

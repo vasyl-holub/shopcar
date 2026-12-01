@@ -22,3 +22,8 @@ export function formatIn(uah: number, currency: Currency) {
     .replace(",", ".");
   return currency.rate === 1 ? `${text} грн` : `${currency.symbol} ${text}`;
 }
+
+/** Те саме зі знаком «₴» замість «грн»: для вузьких колонок */
+export function formatCompact(uah: number, currency: Currency) {
+  return formatIn(uah, currency).replace(/ грн$/, " ₴");
+}

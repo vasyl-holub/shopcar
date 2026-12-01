@@ -30,8 +30,11 @@ export function Pager({
   total,
   onChange,
   className,
+  through = current,
 }: {
   current: number;
+  /** Остання дозавантажена сторінка: від поточної до неї всі активні */
+  through?: number;
   total: number;
   onChange: (page: number) => void;
   className?: string;
@@ -59,7 +62,7 @@ export function Pager({
         <Arrow direction="prev" />
       </button>
 
-      {pageList(current, total).map((p, i) =>
+      {pageList(current, total, through).map((p, i) =>
         p === "gap" ? (
           <span
             key={`gap-${i}`}
@@ -77,7 +80,7 @@ export function Pager({
             className={cn(
               item,
               "tnum",
-              p === current
+              p >= current && p <= through
                 ? "border border-orange bg-orange text-white"
                 : "hover:bg-peach",
             )}
@@ -90,8 +93,8 @@ export function Pager({
       <button
         type="button"
         aria-label="Наступна сторінка"
-        disabled={current >= total}
-        onClick={() => onChange(current + 1)}
+        disabled={through >= total}
+        onClick={() => onChange(through + 1)}
         className={cn(
           item,
           "hover:bg-peach disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent",
