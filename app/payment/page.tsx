@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { cmsMetadata } from "@/lib/api/pages";
-import { homePromo } from "@/lib/home-content";
 import {
   paymentDetails,
   paymentEmail,
@@ -33,7 +32,7 @@ const small = "text-[14px] leading-[1.4]";
 export default function PaymentPage() {
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="lg:mt-10">
         <Breadcrumbs
@@ -118,8 +117,8 @@ export default function PaymentPage() {
         </section>
       </PageContainer>
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

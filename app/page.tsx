@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cmsMetadata } from "@/lib/api/pages";
 import { getPromoProducts } from "@/lib/api/product";
 import { getLatestNews } from "@/lib/api/content";
-import { homeCategories, homePromo } from "@/lib/home-content";
+import { homeCategories } from "@/lib/home-content";
 import { Container } from "@/components/ui/container";
 import { ShopIcon } from "@/components/ui/shop-icon";
 import { CategoryCard } from "@/components/shop/category-card";
@@ -40,7 +40,7 @@ export default async function Home() {
 
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <Container className="mt-5 md:mt-6 lg:mt-10">
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:gap-6">
@@ -66,8 +66,8 @@ export default async function Home() {
         </section>
       )}
 
-      <Container className={SECTION}>
-        <PromoBanner {...homePromo} />
+      <Container className={`${SECTION} empty:hidden`}>
+        <PromoBanner />
       </Container>
 
       {sale.length > 0 && (

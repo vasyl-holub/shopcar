@@ -8,7 +8,6 @@ import { getCurrentUser, getRegistrationFormData } from "@/lib/api/auth";
 import { getProfile } from "@/lib/api/account";
 import { splitRecipient } from "@/lib/recipient";
 import { getDeliveryChoices, getPickupStores } from "@/lib/api/delivery";
-import { homePromo } from "@/lib/home-content";
 
 export const metadata: Metadata = {
   title: "Оформлення замовлення",
@@ -35,7 +34,7 @@ export default async function CheckoutPage() {
 
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="lg:mt-10">
         <Breadcrumbs

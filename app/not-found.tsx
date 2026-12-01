@@ -4,7 +4,6 @@ import { Container } from "@/components/ui/container";
 import { PageContainer } from "@/components/ui/page-container";
 import { buttonClasses } from "@/components/ui/button";
 import { PromoBanner, PromoStrip } from "@/components/shop/promo";
-import { homePromo } from "@/lib/home-content";
 
 export const metadata: Metadata = {
   title: "Сторінку не знайдено",
@@ -21,7 +20,7 @@ export default function NotFound() {
   return (
     <>
       <div className="lg:hidden">
-        <PromoStrip {...homePromo} />
+        <PromoStrip />
       </div>
 
       <section className="py-[90px] md:py-[120px] lg:py-[140px]">
@@ -35,11 +34,9 @@ export default function NotFound() {
         </Container>
       </section>
 
-      <div className="pb-[50px] lg:hidden">
-        <PageContainer>
-          <PromoBanner {...homePromo} />
-        </PageContainer>
-      </div>
+      <PageContainer className="pb-[50px] empty:hidden lg:hidden">
+        <PromoBanner />
+      </PageContainer>
     </>
   );
 }

@@ -12,7 +12,6 @@ import {
 } from "@/components/search/active-filters";
 import { SearchResults } from "@/components/search/search-results";
 import { searchCatalog, type MatchType } from "@/lib/api/catalog-search";
-import { homePromo } from "@/lib/home-content";
 
 /* Рядків у таблиці — стільки, скільки в макеті */
 const PER_PAGE = 9;
@@ -181,7 +180,7 @@ export default async function CatalogSearchPage({
 
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="mt-[30px] flex flex-col gap-[30px] lg:mt-10">
         <h1 className="text-h2 font-semibold leading-none text-black lg:text-h1 lg:leading-[1.2]">
@@ -228,8 +227,8 @@ export default async function CatalogSearchPage({
         </SearchNavProvider>
       </PageContainer>
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

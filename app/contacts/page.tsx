@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { cmsMetadata } from "@/lib/api/pages";
 import { shopLocations } from "@/lib/shop-contacts";
-import { homePromo } from "@/lib/home-content";
 import { PageContainer } from "@/components/ui/page-container";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ContactCard } from "@/components/shop/contact-card";
@@ -21,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function ContactsPage() {
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="lg:mt-10">
         <div className="flex flex-col gap-5">
@@ -40,8 +39,8 @@ export default function ContactsPage() {
         </div>
       </PageContainer>
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

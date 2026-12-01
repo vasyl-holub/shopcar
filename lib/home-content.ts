@@ -1,5 +1,3 @@
-import type { PromoContent } from "@/components/shop/promo";
-
 /**
  * Плитки категорій на головній — фото й підписи з макета.
  * Групи товарів на бекенді картинок не мають, тому набір фіксований;
@@ -28,10 +26,3 @@ export const homeCategories = [
   { title: "Акумулятори", image: "/shop/img/cat-8.png", href: "/catalog" },
   { title: "Автономера", image: "/shop/img/cat-9.png", href: "/catalog" },
 ] as const;
-
-/** Тексти помаранчевих банерів із макета (редагованого джерела ще немає) */
-export const homePromo: PromoContent = {
-  brand: "ADRIAUTO",
-  title: "Трос стояночного тормоза",
-  href: "/catalog",
-};

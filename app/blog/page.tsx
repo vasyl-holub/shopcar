@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cmsMetadata } from "@/lib/api/pages";
 import { getArticles } from "@/lib/api/content";
-import { homePromo } from "@/lib/home-content";
 import { PageContainer } from "@/components/ui/page-container";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Pagination } from "@/components/ui/pagination";
@@ -37,7 +36,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
 
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="lg:mt-10">
         <div className="flex flex-col gap-5">
@@ -73,8 +72,8 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
         )}
       </PageContainer>
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

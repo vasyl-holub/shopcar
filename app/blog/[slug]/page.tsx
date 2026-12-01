@@ -11,7 +11,6 @@ import {
   getArticle,
   getArticleNeighbors,
 } from "@/lib/api/content";
-import { homePromo } from "@/lib/home-content";
 import { PageContainer } from "@/components/ui/page-container";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ShopIcon } from "@/components/ui/shop-icon";
@@ -70,7 +69,7 @@ export default async function ArticlePage({
 
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="lg:mt-10">
         <Breadcrumbs
@@ -170,8 +169,8 @@ export default async function ArticlePage({
         </article>
       </PageContainer>
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

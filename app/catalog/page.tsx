@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { cmsMetadata } from "@/lib/api/pages";
 import { getCatalogCategories } from "@/lib/api/catalog";
 import { getPromoProducts } from "@/lib/api/product";
-import { homePromo } from "@/lib/home-content";
 import { PageContainer } from "@/components/ui/page-container";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { CategoryCard } from "@/components/shop/category-card";
@@ -35,7 +34,7 @@ export default async function CatalogPage() {
 
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="flex flex-col gap-5 lg:mt-10">
         <Breadcrumbs
@@ -64,8 +63,8 @@ export default async function CatalogPage() {
 
       <SpecialOffers products={promo} />
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

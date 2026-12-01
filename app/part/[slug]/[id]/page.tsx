@@ -28,7 +28,6 @@ import { getProductReviews } from "@/lib/api/reviews";
 import { getStoreItemMaxCount } from "@/lib/api/core-settings";
 import { BuyButton } from "@/components/shop/buy-button";
 import { formatMoney } from "@/lib/cn";
-import { homePromo } from "@/lib/home-content";
 
 export async function generateMetadata({
   params,
@@ -119,7 +118,7 @@ export default async function PartPage({
 
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="flex flex-col gap-5 lg:mt-10">
         <Breadcrumbs
@@ -239,8 +238,8 @@ export default async function PartPage({
 
       <SpecialOffers products={promo.filter((p) => p.id !== product.id)} />
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

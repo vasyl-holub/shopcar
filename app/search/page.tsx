@@ -9,7 +9,6 @@ import { buttonClasses } from "@/components/ui/button";
 import { ProductCard } from "@/components/shop/product-card";
 import { PromoBanner, PromoStrip } from "@/components/shop/promo";
 import { SEARCH_PLACEHOLDER } from "@/lib/search";
-import { homePromo } from "@/lib/home-content";
 import { searchProducts } from "@/lib/api/product";
 import { pluralize } from "@/lib/plural";
 
@@ -44,7 +43,7 @@ export default async function SearchPage({
 
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="flex flex-col gap-5 pb-5 lg:mt-10">
         <Breadcrumbs
@@ -149,8 +148,8 @@ export default async function SearchPage({
         )}
       </PageContainer>
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

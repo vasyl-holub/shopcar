@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cmsMetadata } from "@/lib/api/pages";
-import { homePromo } from "@/lib/home-content";
 import { PageContainer } from "@/components/ui/page-container";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PromoBanner, PromoStrip } from "@/components/shop/promo";
@@ -47,7 +46,7 @@ const small = "text-[14px] leading-[1.4]";
 export default function DeliveryPage() {
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="lg:mt-10">
         <Breadcrumbs
@@ -192,8 +191,8 @@ export default function DeliveryPage() {
         </section>
       </PageContainer>
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

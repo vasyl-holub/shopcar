@@ -13,7 +13,6 @@ import { getCurrencyRates } from "@/lib/api/currency";
 import { getProductsByGroup, getPromoProducts } from "@/lib/api/product";
 import { getCategorySeo } from "@/lib/api/seo";
 import { loadMoreProductsAction } from "./load-more-action";
-import { homePromo } from "@/lib/home-content";
 
 /* Сітка макета — чотири колонки по два ряди */
 const PER_PAGE = 8;
@@ -102,7 +101,7 @@ export default async function CategoryPage({
 
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="flex flex-col gap-5 pb-5 lg:mt-10">
         <Breadcrumbs items={crumbs} />
@@ -158,8 +157,8 @@ export default async function CategoryPage({
 
       <SpecialOffers products={promo} />
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

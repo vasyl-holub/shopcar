@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { cmsMetadata } from "@/lib/api/pages";
 import { company, companyGallery } from "@/lib/company";
-import { homePromo } from "@/lib/home-content";
 import { PageContainer } from "@/components/ui/page-container";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PromoBanner, PromoStrip } from "@/components/shop/promo";
@@ -21,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function AboutPage() {
   return (
     <>
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="lg:mt-10">
         <Breadcrumbs
@@ -68,8 +67,8 @@ export default function AboutPage() {
         </section>
       </PageContainer>
 
-      <PageContainer className="mt-[50px] lg:mt-20">
-        <PromoBanner {...homePromo} />
+      <PageContainer className="mt-[50px] lg:mt-20 empty:hidden">
+        <PromoBanner />
       </PageContainer>
     </>
   );

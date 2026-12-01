@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getCart } from "@/lib/api/cart";
 import { getCurrencyRates } from "@/lib/api/currency";
-import { homePromo } from "@/lib/home-content";
 import { PageContainer } from "@/components/ui/page-container";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PromoStrip } from "@/components/shop/promo";
@@ -25,7 +24,7 @@ export default async function CartPage() {
       {/* Приводить значок у шапці до того, що насправді в кошику */}
       <CartCountSync count={cart.items.length} />
 
-      <PromoStrip {...homePromo} />
+      <PromoStrip />
 
       <PageContainer className="lg:mt-10">
         <Breadcrumbs
