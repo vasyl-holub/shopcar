@@ -24,29 +24,73 @@ const IMAGE_VERSION_MS = 5 * 60 * 1000;
  * нове фото з'являється на сайті за кілька хвилин, без чекання місяць.
  * Якщо файла на manage немає, CategoryImage сам спробує публічний домен.
  */
-function groupImage(path?: string | null) {
-  const url = mediaUrl(path, { keepHost: true });
-  if (!url) return null;
+function withVersion(url: string) {
   const version = Math.floor(Date.now() / IMAGE_VERSION_MS);
   return `${url}${url.includes("?") ? "&" : "?"}v=${version}`;
+}
+
+/**
+ * Мініатюри, які бекенд згенерував для старих категорій у 2022–січні 2023,
+ * — це заглушки-іконки (ключ, каністра «15W» тощо), а справжнє фото
+ * лежить в оригіналі `media/groups/<id>.jpg` (саме його показує старий
+ * сайт). Тож для таких груп беремо оригінал. Якщо ж клієнт у адмінці
+ * завантажив фото пізніше (мініатюра свіжіша за цю дату), то мініатюра
+ * актуальна, а jpg — стара, і беремо мініатюру.
+ */
+const PLACEHOLDER_THUMBS_BEFORE = Date.UTC(2023, 5, 1);
+
+async function lastModified(url: string): Promise<number | null> {
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const date = Date.parse(res.headers.get("last-modified") ?? "");
+    return Number.isNaN(date) ? 0 : date;
+  } catch {
+    return null;
+  }
+}
+
+async function groupImage(path?: string | null) {
+  const thumb = mediaUrl(path, { keepHost: true });
+  if (!thumb) return null;
+
+  const id = /\/groups\/(\d+)_[^/?]+$/.exec(thumb.split("?")[0])?.[1];
+  if (!id) return withVersion(thumb);
+
+  const thumbDate = await lastModified(thumb);
+  /* Мініатюра свіжа (або недоступна) — лишаємо її, як віддає API */
+  if (thumbDate === null || thumbDate >= PLACEHOLDER_THUMBS_BEFORE) {
+    return withVersion(thumb);
+  }
+
+  const original = `${new URL(thumb).origin}/media/groups/${id}.jpg`;
+  return (await lastModified(original)) !== null
+    ? withVersion(original)
+    : withVersion(thumb);
 }
 
 /**
  * Чи показувати гілку каталогу: єдине правило для випадайки «Каталог»,
  * плиток, пошуку й мапи сайту, щоб вони ніколи не розходились.
  *
- * Вимкнена в адмінці гілка (isActive === false) не показується. Окремо
- * ховаємо службову групу верхнього рівня «Каталог»: вона є в бекенді, але
- * в макеті її немає. `null` вважаємо увімкненою, як і раніше.
+ * Вимкнена в адмінці гілка (isActive === false) не показується, решта —
+ * так, як у адмінці (і група «Каталог» теж: на старому сайті вона є
+ * плиткою). `null` вважаємо увімкненою, як і раніше.
  */
-function isShownGroup(
-  group: { slug: string | null; name: string | null; isActive: boolean | null },
-  topLevel = false,
-) {
-  if (group.isActive === false || !group.slug || !group.name?.trim()) {
-    return false;
-  }
-  return !(topLevel && group.name.trim().toLowerCase() === "каталог");
+function isShownGroup(group: {
+  slug: string | null;
+  name: string | null;
+  isActive: boolean | null;
+}) {
+  return (
+    group.isActive !== false &&
+    Boolean(group.slug) &&
+    Boolean(group.name?.trim())
+  );
 }
 
 export type CatalogCategory = {
@@ -162,7 +206,7 @@ export async function getCatalogTree(): Promise<CatalogTreeNode[]> {
       CATALOG_TREE,
       { revalidate: GROUPS_REVALIDATE, tags: ["catalog-categories"] },
     );
-    return buildCatalogTree(data.productGroupAll.edges, true);
+    return buildCatalogTree(data.productGroupAll.edges);
   } catch {
     return [];
   }
@@ -174,10 +218,9 @@ export async function getCatalogTree(): Promise<CatalogTreeNode[]> {
  */
 export function buildCatalogTree(
   edges: TreeEdge[] | undefined,
-  topLevel = false,
 ): CatalogTreeNode[] {
   return (edges ?? [])
-    .filter((c) => isShownGroup(c, topLevel))
+    .filter((c) => isShownGroup(c))
     .map((c) => ({
       id: c.slug!,
       slug: c.slug!,
@@ -194,14 +237,16 @@ export async function getCatalogCategories(): Promise<CatalogCategory[]> {
       tags: ["catalog-categories"],
     });
 
-    return data.productGroupAll.edges
-      .filter((c) => isShownGroup(c, true))
-      .map((c) => ({
-        id: c.id,
-        slug: c.slug!,
-        name: c.name!.trim(),
-        image: groupImage(c.image),
-      }));
+    return await Promise.all(
+      data.productGroupAll.edges
+        .filter((c) => isShownGroup(c))
+        .map(async (c) => ({
+          id: c.id,
+          slug: c.slug!,
+          name: c.name!.trim(),
+          image: await groupImage(c.image),
+        })),
+    );
   } catch {
     return [];
   }
@@ -246,19 +291,21 @@ export async function getTopCategories(limit = 9): Promise<CatalogCategory[]> {
       tags: ["catalog-categories"],
     });
 
-    return (data.productGroupAll?.edges ?? [])
-      .filter((c) => isShownGroup(c) && c.parent?.isActive !== false)
-      .sort(
-        (a, b) =>
-          (a.treeId ?? 0) - (b.treeId ?? 0) || (a.lft ?? 0) - (b.lft ?? 0),
-      )
-      .slice(0, limit)
-      .map((c) => ({
-        id: c.id,
-        slug: c.slug!,
-        name: c.name!.trim(),
-        image: groupImage(c.image),
-      }));
+    return await Promise.all(
+      (data.productGroupAll?.edges ?? [])
+        .filter((c) => isShownGroup(c) && c.parent?.isActive !== false)
+        .sort(
+          (a, b) =>
+            (a.treeId ?? 0) - (b.treeId ?? 0) || (a.lft ?? 0) - (b.lft ?? 0),
+        )
+        .slice(0, limit)
+        .map(async (c) => ({
+          id: c.id,
+          slug: c.slug!,
+          name: c.name!.trim(),
+          image: await groupImage(c.image),
+        })),
+    );
   } catch {
     return [];
   }
@@ -410,14 +457,16 @@ export async function getCategory(
       slug: g.slug!,
       name: g.name!,
       breadcrumbs: clean(g.breadCrumbs),
-      children: (g.children?.edges ?? [])
-        .filter((c) => isShownGroup(c))
-        .map((c) => ({
-          id: c.id,
-          slug: c.slug!,
-          name: c.name!,
-          image: groupImage(c.image),
-        })),
+      children: await Promise.all(
+        (g.children?.edges ?? [])
+          .filter((c) => isShownGroup(c))
+          .map(async (c) => ({
+            id: c.id,
+            slug: c.slug!,
+            name: c.name!,
+            image: await groupImage(c.image),
+          })),
+      ),
     };
   } catch {
     return null;
