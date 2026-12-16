@@ -171,7 +171,7 @@ export function ProductGallery({
             "scrollbar-orange relative order-2 flex gap-2.5 overflow-x-auto lg:order-1 lg:w-[67px] lg:shrink-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto",
             /* Висота — як у великого фото: видно п'ять мініатюр, решта — прокруткою */
             "lg:max-h-[375px]",
-            scrolls && "max-lg:pb-2 lg:w-[79px] lg:pr-3",
+            scrolls && "max-lg:pb-2 lg:w-[89px]",
           )}
         >
           {thumbs.map((src, i) => (
