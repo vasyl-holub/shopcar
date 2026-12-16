@@ -10,6 +10,27 @@ const REVALIDATE = 60 * 60;
    кожен перегляд сторінки. */
 const GROUPS_REVALIDATE = 60;
 
+/** Як часто міняємо мітку версії в адресі картинки категорії */
+const IMAGE_VERSION_MS = 5 * 60 * 1000;
+
+/**
+ * Картинка категорії.
+ *
+ * Адмінка пише файл на домен manage, а на публічному shopcar.ua лишається
+ * стара копія (з минулої синхронізації) — тому беремо саме manage: тільки там
+ * лежить те, що клієнт завантажив щойно. Ім'я файлу при заміні фото не
+ * змінюється (`groups/1361_400x300.webp`), а Cloudflare і браузер тримають
+ * його до 30 днів, тож додаємо мітку версії, що міняється раз на 5 хвилин:
+ * нове фото з'являється на сайті за кілька хвилин, без чекання місяць.
+ * Якщо файла на manage немає, CategoryImage сам спробує публічний домен.
+ */
+function groupImage(path?: string | null) {
+  const url = mediaUrl(path, { keepHost: true });
+  if (!url) return null;
+  const version = Math.floor(Date.now() / IMAGE_VERSION_MS);
+  return `${url}${url.includes("?") ? "&" : "?"}v=${version}`;
+}
+
 /**
  * Чи показувати гілку каталогу: єдине правило для випадайки «Каталог»,
  * плиток, пошуку й мапи сайту, щоб вони ніколи не розходились.
@@ -179,7 +200,7 @@ export async function getCatalogCategories(): Promise<CatalogCategory[]> {
         id: c.id,
         slug: c.slug!,
         name: c.name!.trim(),
-        image: mediaUrl(c.image),
+        image: groupImage(c.image),
       }));
   } catch {
     return [];
@@ -236,7 +257,7 @@ export async function getTopCategories(limit = 9): Promise<CatalogCategory[]> {
         id: c.id,
         slug: c.slug!,
         name: c.name!.trim(),
-        image: mediaUrl(c.image),
+        image: groupImage(c.image),
       }));
   } catch {
     return [];
@@ -395,7 +416,7 @@ export async function getCategory(
           id: c.id,
           slug: c.slug!,
           name: c.name!,
-          image: mediaUrl(c.image),
+          image: groupImage(c.image),
         })),
     };
   } catch {

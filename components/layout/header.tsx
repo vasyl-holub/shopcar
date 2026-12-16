@@ -168,26 +168,32 @@ export async function Header() {
       {/* ---------------------------------------------------- Desktop */}
       <div className="hidden bg-canvas lg:block">
         <div className="mx-auto flex max-w-[1440px] items-start justify-between px-10 py-6">
-          <nav
-            aria-label="Службова навігація"
-            className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[14px] leading-[1.5] xl:gap-x-6 xl:text-[16px]"
-          >
-            {topMenu.map((link, i) => (
-              <div key={link.href} className="flex items-center gap-3 xl:gap-6">
-                {i > 0 && (
-                  <span aria-hidden className="text-[16px]">
+          {/* Розділювач «•» стоїть перед кожним пунктом, а стрічку зсунуто
+              вліво на його ширину під overflow-hidden: коли меню переноситься
+              на кілька рядків, крапка на початку рядка просто обрізається */}
+          <div className="min-w-0 overflow-hidden">
+            <nav
+              aria-label="Службова навігація"
+              className="-ml-[29px] flex flex-wrap items-center gap-y-1 text-[14px] leading-[1.5] xl:-ml-[53px] xl:text-[16px]"
+            >
+              {topMenu.map((link) => (
+                <div key={link.href} className="flex items-center">
+                  <span
+                    aria-hidden
+                    className="w-[29px] shrink-0 text-center text-[16px] xl:w-[53px]"
+                  >
                     •
                   </span>
-                )}
-                <Link
-                  href={link.href}
-                  className="transition-colors hover:text-orange"
-                >
-                  {link.label}
-                </Link>
-              </div>
-            ))}
-          </nav>
+                  <Link
+                    href={link.href}
+                    className="transition-colors hover:text-orange"
+                  >
+                    {link.label}
+                  </Link>
+                </div>
+              ))}
+            </nav>
+          </div>
 
           <div className="flex shrink-0 items-center gap-3 xl:gap-5">
             <DropdownLabel

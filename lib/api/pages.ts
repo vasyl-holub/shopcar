@@ -96,6 +96,9 @@ const MENU_PAGES = /* GraphQL */ `
   }
 `;
 
+/** Службовий розділ «Боковое меню»: контейнер бічного меню, у верхнє не входить */
+const SIDE_MENU_SLUG = "SIDE_MENU";
+
 /** «Новини» — не сторінка адмінки, а окремий розділ, тому завжди в кінці */
 const NEWS_LINK: NavLink = { label: "Новини", href: "/blog" };
 
@@ -129,6 +132,7 @@ export async function getTopMenu(): Promise<NavLink[]> {
         (p) =>
           p?.isActive &&
           p.isMenu &&
+          p.slug !== SIDE_MENU_SLUG &&
           p.name?.trim() &&
           (ownPageRoute(p.slug) || p.text?.trim()),
       )
