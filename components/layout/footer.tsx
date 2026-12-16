@@ -10,7 +10,6 @@ import { SectionLine, SectionTitle } from "@/components/shop/section-heading";
 import { FooterForm } from "@/components/layout/footer-form";
 
 const usefulLinks = [
-  { label: "Виробники", href: "/brands" },
   { label: "Доставка та оплата", href: "/delivery" },
   { label: "Угода користувача", href: "/warranty" },
 ];

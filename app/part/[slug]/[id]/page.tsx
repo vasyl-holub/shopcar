@@ -86,6 +86,7 @@ export default async function PartPage({
     num: product.num,
     name: product.name,
     image: product.images[0] ?? null,
+    images: product.images,
     fits:
       product.specs.find((s) => s.label.toLowerCase().startsWith("модель"))
         ?.value ?? null,
@@ -98,6 +99,7 @@ export default async function PartPage({
     num: a.num,
     name: a.name,
     image: a.image,
+    images: a.images,
     href: `/part/${a.slug}/${a.id}`,
     specs: a.specs,
     fits:

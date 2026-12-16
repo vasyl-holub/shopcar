@@ -439,6 +439,12 @@
   border-radius: 4px;
 }
 
+/* Вбудовані каталоги (iframe) на сторінках з адмінки не виходять за колонку */
+.article-body iframe {
+  max-width: 100%;
+  border: 0;
+}
+
 .article-body hr {
   border: 0;
   border-top: 1px solid var(--color-line);

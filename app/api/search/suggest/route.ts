@@ -24,7 +24,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ items: [], total: 0 });
   }
 
-  const { items, total, corrected } = await searchProducts(q, 1, LIMIT);
+  const { items, total, corrected, analogs } = await searchProducts(
+    q,
+    1,
+    LIMIT,
+  );
+
+  /* Аналоги — не те, що вводили: у підказках їх не показуємо,
+     вони з'являться на сторінці пошуку */
+  if (analogs) return NextResponse.json({ items: [], total: 0 });
 
   return NextResponse.json(
     {

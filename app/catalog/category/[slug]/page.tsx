@@ -64,25 +64,30 @@ export default async function CategoryPage({
     if (values.length) attributeIds[key.slice(ATTR_PREFIX.length)] = values;
   }
 
-  const isLeaf = category.children.length === 0;
+  const hasChildren = category.children.length > 0;
+  const filtered = brandIds.length > 0 || Object.keys(attributeIds).length > 0;
 
-  /* Товари лежать лише на листках дерева — у вузлів з підкатегоріями
-     показуємо не список товарів, а наступний рівень */
-  const [products, rates, promo, facet] = await Promise.all([
-    isLeaf
-      ? getProductsByGroup(category.id, page, PER_PAGE, {
-          sort: descending ? `-${sort}` : sort,
-          brands: brandIds,
-          attributes: attributeIds,
-        })
-      : Promise.resolve({ items: [], total: 0, brands: [], attributes: [] }),
+  /* У папці можуть лежати і підкатегорії, і власні товари одночасно
+     (наприклад, «Автономера та рамки» + «Номерні рамки»), тому товари
+     запитуємо завжди: плитки підкатегорій — зверху, список товарів — під ними */
+  const [products, rates] = await Promise.all([
+    getProductsByGroup(category.id, page, PER_PAGE, {
+      sort: descending ? `-${sort}` : sort,
+      brands: brandIds,
+      attributes: attributeIds,
+    }),
     getCurrencyRates(),
-    /* Спецпропозиції показуємо під плитками підкатегорій */
-    isLeaf ? Promise.resolve([]) : getPromoProducts(12),
+  ]);
+
+  const showListing = !hasChildren || products.total > 0 || filtered;
+
+  /* Спецпропозиції — лише коли під плитками нічого не показуємо */
+  const [promo, facet] = await Promise.all([
+    showListing ? Promise.resolve([]) : getPromoProducts(12),
     /* Бекенд рахує список брендів лише по товарах поточної сторінки, коли
        задано сортування чи фільтр. Для фільтра потрібен повний перелік
        категорії, тому беремо його окремим запитом без сортування */
-    isLeaf
+    showListing
       ? getProductsByGroup(category.id, 1, 1)
       : Promise.resolve({ items: [], total: 0, brands: [], attributes: [] }),
   ]);
@@ -106,7 +111,7 @@ export default async function CategoryPage({
       <PageContainer className="flex flex-col gap-5 pb-5 lg:mt-10">
         <Breadcrumbs items={crumbs} />
 
-        {!isLeaf && (
+        {hasChildren && (
           <>
             <h1 className="text-h2 font-semibold leading-none text-black lg:text-h1 lg:leading-[1.2]">
               {category.name}
@@ -126,7 +131,7 @@ export default async function CategoryPage({
           </>
         )}
 
-        {isLeaf && (
+        {showListing && (
           <CatalogListing
             items={products.items}
             rates={rates}

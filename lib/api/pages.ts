@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { gql } from "@/lib/api/graphql";
+import { defaultTopNav, type NavLink } from "@/lib/site";
 
 /**
  * Контентні сторінки веде замовник в адмінці бекенда (`sitePageAll`).
@@ -9,6 +10,8 @@ import { gql } from "@/lib/api/graphql";
  */
 export type SitePage = {
   slug: string;
+  /** Назва сторінки в адмінці: заголовок і пункт меню */
+  name: string;
   title: string | null;
   description: string | null;
   keywords: string | null;
@@ -20,6 +23,7 @@ const SITE_PAGE = /* GraphQL */ `
     sitePageAll(slug: $slug) {
       edges {
         slug
+        name
         title
         description
         keywords
@@ -47,6 +51,7 @@ export async function getSitePage(slug: string): Promise<SitePage | null> {
 
     return {
       slug: page.slug,
+      name: page.name?.trim() || page.slug,
       title: page.title?.trim() || null,
       description: page.description?.trim() || null,
       keywords: page.keywords?.trim() || null,
@@ -55,6 +60,91 @@ export async function getSitePage(slug: string): Promise<SitePage | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Сторінки адмінки, які на сайті мають власну верстку: slug у адмінці →
+ * адреса тут. Решта сторінок відкривається як `/pages/<slug>` із текстом
+ * із адмінки. Ті самі адреси були на старому сайті, тож старі посилання
+ * (банери, закладки) ведуть куди треба.
+ */
+const PAGE_ROUTES: Record<string, string> = {
+  contacts: "/contacts",
+  company: "/about",
+  info: "/delivery",
+  payment: "/payment",
+  news: "/blog",
+};
+
+export const pageHref = (slug: string) =>
+  PAGE_ROUTES[slug] ?? `/pages/${encodeURIComponent(slug)}`;
+
+/** Адреса нашої сторінки для slug з адмінки, якщо вона має власну верстку */
+export const ownPageRoute = (slug: string) => PAGE_ROUTES[slug];
+
+const MENU_PAGES = /* GraphQL */ `
+  query MenuPages {
+    sitePageAll(perPage: 100) {
+      edges {
+        slug
+        name
+        isActive
+        isMenu
+        text
+      }
+    }
+  }
+`;
+
+/** «Новини» — не сторінка адмінки, а окремий розділ, тому завжди в кінці */
+const NEWS_LINK: NavLink = { label: "Новини", href: "/blog" };
+
+/**
+ * Верхнє меню: сторінки адмінки з прапорцем «М» (меню) і «А» (активна), у
+ * порядку адмінки. Прапорець «Т» означає інше («топ») і тут не береться.
+ *
+ * Сторінку, яку нема чим показати (немає ні нашої верстки, ні тексту в
+ * адмінці — наприклад, службовий розділ «Боковое меню»), з меню прибираємо:
+ * інакше пункт вів би на 404. Якщо бекенд недоступний або в меню нічого
+ * немає — наш стандартний перелік, щоб шапка не лишалась порожньою.
+ */
+export async function getTopMenu(): Promise<NavLink[]> {
+  let fromAdmin: NavLink[] = [];
+
+  try {
+    const data = await gql<{
+      sitePageAll: {
+        edges: ({
+          slug: string;
+          name: string | null;
+          isActive: boolean | null;
+          isMenu: boolean | null;
+          text: string | null;
+        } | null)[];
+      } | null;
+    }>(MENU_PAGES, { revalidate: 60 * 5, tags: ["site-page"] });
+
+    fromAdmin = (data.sitePageAll?.edges ?? [])
+      .filter(
+        (p) =>
+          p?.isActive &&
+          p.isMenu &&
+          p.name?.trim() &&
+          (ownPageRoute(p.slug) || p.text?.trim()),
+      )
+      .map((p) => ({ label: p!.name!.trim(), href: pageHref(p!.slug) }));
+  } catch {
+    /* Лишаємо стандартний перелік */
+  }
+
+  const links = fromAdmin.length ? fromAdmin : [...defaultTopNav];
+  const unique = links.filter(
+    (link, i) => links.findIndex((l) => l.href === link.href) === i,
+  );
+
+  return unique.some((l) => l.href === NEWS_LINK.href)
+    ? unique
+    : [...unique, NEWS_LINK];
 }
 
 /**

@@ -13,6 +13,24 @@ export function isRemoteImage(src: string) {
 }
 
 /**
+ * Усі адреси, за якими може лежати файл з /media: сама адреса й дзеркало
+ * на другому домені (публічний ↔ manage). Для зображень, що завантажують
+ * в адмінці, невідомо наперед, на якому з доменів файл є.
+ */
+export function mediaMirrors(src: string) {
+  const pub = /^https?:\/\/(?:www\.)?shopcar\.ua\/media\//i;
+  const manage = /^https?:\/\/manage\.shopcar\.ua\/media\//i;
+
+  if (pub.test(src)) {
+    return [src, src.replace(pub, "https://manage.shopcar.ua/media/")];
+  }
+  if (manage.test(src)) {
+    return [src, src.replace(manage, "https://shopcar.ua/media/")];
+  }
+  return [src];
+}
+
+/**
  * Фото товарів бекенд віддає з адресою піддомену адмінки
  * (manage.shopcar.ua/media/…), але частина файлів лежить лише на публічному
  * домені: на manage вони дають 404, а на shopcar.ua відкриваються. Тому всі

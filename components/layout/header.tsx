@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { schedule, site, topNav } from "@/lib/site";
+import { schedule, site } from "@/lib/site";
+import { getTopMenu } from "@/lib/api/pages";
 import { getProfile } from "@/lib/api/account";
 import { getCurrencyRates } from "@/lib/api/currency";
 import { getCatalogTree } from "@/lib/api/catalog";
@@ -129,11 +130,12 @@ function HeaderActions({
 }
 
 export async function Header() {
-  const [profile, rates, catalog, messengers] = await Promise.all([
+  const [profile, rates, catalog, messengers, topMenu] = await Promise.all([
     getProfile(),
     getCurrencyRates(),
     getCatalogTree(),
     getMessengers(),
+    getTopMenu(),
   ]);
 
   const initials = profile
@@ -168,31 +170,21 @@ export async function Header() {
         <div className="mx-auto flex max-w-[1440px] items-start justify-between px-10 py-6">
           <nav
             aria-label="Службова навігація"
-            className="flex items-center gap-3 text-[14px] leading-[1.5] xl:gap-6 xl:text-[16px]"
+            className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[14px] leading-[1.5] xl:gap-x-6 xl:text-[16px]"
           >
-            {topNav.map((group, i) => (
-              <div
-                key={group[0].href + i}
-                className="flex items-center gap-3 xl:gap-6"
-              >
+            {topMenu.map((link, i) => (
+              <div key={link.href} className="flex items-center gap-3 xl:gap-6">
                 {i > 0 && (
                   <span aria-hidden className="text-[16px]">
                     •
                   </span>
                 )}
-                <span className="flex items-center gap-3">
-                  {group.map((link, j) => (
-                    <span key={link.label} className="flex items-center gap-3">
-                      {j > 0 && <span aria-hidden>|</span>}
-                      <Link
-                        href={link.href}
-                        className="transition-colors hover:text-orange"
-                      >
-                        {link.label}
-                      </Link>
-                    </span>
-                  ))}
-                </span>
+                <Link
+                  href={link.href}
+                  className="transition-colors hover:text-orange"
+                >
+                  {link.label}
+                </Link>
               </div>
             ))}
           </nav>
@@ -318,6 +310,7 @@ export async function Header() {
               rates={rates.slice(0, 3)}
               catalog={catalog}
               messengers={messengers}
+              topMenu={topMenu}
             />
             <Link href="/" aria-label={`${site.name} — головна`}>
               <Image

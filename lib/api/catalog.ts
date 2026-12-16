@@ -4,6 +4,30 @@ import { gql, mediaUrl } from "@/lib/api/graphql";
    на годину — інакше кожен захід на сторінку бив би по бекенду. */
 const REVALIDATE = 60 * 60;
 
+/* Гілки каталогу замовник вмикає й вимикає в адмінці будь-коли, а меню,
+   плитки й сторінки категорій мають це одразу відображати. Тому саме
+   вони живуть у кеші хвилину: це один легкий запит на хвилину, а не на
+   кожен перегляд сторінки. */
+const GROUPS_REVALIDATE = 60;
+
+/**
+ * Чи показувати гілку каталогу: єдине правило для випадайки «Каталог»,
+ * плиток, пошуку й мапи сайту, щоб вони ніколи не розходились.
+ *
+ * Вимкнена в адмінці гілка (isActive === false) не показується. Окремо
+ * ховаємо службову групу верхнього рівня «Каталог»: вона є в бекенді, але
+ * в макеті її немає. `null` вважаємо увімкненою, як і раніше.
+ */
+function isShownGroup(
+  group: { slug: string | null; name: string | null; isActive: boolean | null },
+  topLevel = false,
+) {
+  if (group.isActive === false || !group.slug || !group.name?.trim()) {
+    return false;
+  }
+  return !(topLevel && group.name.trim().toLowerCase() === "каталог");
+}
+
 export type CatalogCategory = {
   id: string;
   slug: string;
@@ -112,44 +136,106 @@ type TreeEdge = {
  * одним запитом (близько 10 КБ), тож підкатегорії відкриваються миттєво.
  */
 export async function getCatalogTree(): Promise<CatalogTreeNode[]> {
-  const build = (edges: TreeEdge[] | undefined): CatalogTreeNode[] =>
-    (edges ?? [])
-      .filter((c) => c.isActive !== false && c.slug && c.name?.trim())
-      .map((c) => ({
-        id: c.slug!,
-        slug: c.slug!,
-        name: c.name!.trim(),
-        children: build(c.children?.edges),
-      }));
-
   try {
     const data = await gql<{ productGroupAll: { edges: TreeEdge[] } }>(
       CATALOG_TREE,
-      { revalidate: REVALIDATE, tags: ["catalog-categories"] },
+      { revalidate: GROUPS_REVALIDATE, tags: ["catalog-categories"] },
     );
-    /* «Каталог» — службова група верхнього рівня, у макеті її немає */
-    return build(data.productGroupAll.edges).filter(
-      (c) => c.name.toLowerCase() !== "каталог",
-    );
+    return buildCatalogTree(data.productGroupAll.edges, true);
   } catch {
     return [];
   }
+}
+
+/**
+ * Лишає в дереві тільки показувані гілки. Вимкнена гілка зникає разом з
+ * усім, що під нею, навіть якщо вкладені гілки в адмінці лишились увімкненими.
+ */
+export function buildCatalogTree(
+  edges: TreeEdge[] | undefined,
+  topLevel = false,
+): CatalogTreeNode[] {
+  return (edges ?? [])
+    .filter((c) => isShownGroup(c, topLevel))
+    .map((c) => ({
+      id: c.slug!,
+      slug: c.slug!,
+      name: c.name!.trim(),
+      children: buildCatalogTree(c.children?.edges),
+    }));
 }
 
 /** Групи товарів верхнього рівня. Порожній масив, якщо API недоступний */
 export async function getCatalogCategories(): Promise<CatalogCategory[]> {
   try {
     const data = await gql<CategoriesResponse>(CATEGORIES, {
-      revalidate: REVALIDATE,
+      revalidate: GROUPS_REVALIDATE,
       tags: ["catalog-categories"],
     });
 
     return data.productGroupAll.edges
-      .filter((c) => c.isActive !== false && c.slug && c.name)
+      .filter((c) => isShownGroup(c, true))
       .map((c) => ({
         id: c.id,
         slug: c.slug!,
-        name: c.name!,
+        name: c.name!.trim(),
+        image: mediaUrl(c.image),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+const TOP_CATEGORIES = /* GraphQL */ `
+  query TopCategories {
+    productGroupAll(isTop: true, perPage: 50) {
+      edges {
+        id
+        slug
+        name
+        image(size: "400x300")
+        isActive
+        treeId
+        lft
+        parent {
+          isActive
+        }
+      }
+    }
+  }
+`;
+
+/**
+ * Категорії для плиток на головній: ті, що в адмінці позначені «TOP» і
+ * увімкнені, у порядку каталогу. Показуємо перші `limit`; скільки їх
+ * насправді (більше чи менше), вирішує адмінка.
+ */
+export async function getTopCategories(limit = 9): Promise<CatalogCategory[]> {
+  try {
+    const data = await gql<{
+      productGroupAll: {
+        edges: (CategoriesResponse["productGroupAll"]["edges"][number] & {
+          treeId: number | null;
+          lft: number | null;
+          parent: { isActive: boolean | null } | null;
+        })[];
+      } | null;
+    }>(TOP_CATEGORIES, {
+      revalidate: GROUPS_REVALIDATE,
+      tags: ["catalog-categories"],
+    });
+
+    return (data.productGroupAll?.edges ?? [])
+      .filter((c) => isShownGroup(c) && c.parent?.isActive !== false)
+      .sort(
+        (a, b) =>
+          (a.treeId ?? 0) - (b.treeId ?? 0) || (a.lft ?? 0) - (b.lft ?? 0),
+      )
+      .slice(0, limit)
+      .map((c) => ({
+        id: c.id,
+        slug: c.slug!,
+        name: c.name!.trim(),
         image: mediaUrl(c.image),
       }));
   } catch {
@@ -233,6 +319,7 @@ const CATEGORY = /* GraphQL */ `
       id
       slug
       name
+      isActive
       breadCrumbs {
         id
         slug
@@ -256,6 +343,7 @@ type CategoryResponse = {
     id: string;
     slug: string | null;
     name: string | null;
+    isActive: boolean | null;
     breadCrumbs:
       { id: string; slug: string | null; name: string | null }[] | null;
     children: {
@@ -288,20 +376,21 @@ export async function getCategory(
   try {
     const data = await gql<CategoryResponse>(CATEGORY, {
       variables: { slug },
-      revalidate: REVALIDATE,
+      revalidate: GROUPS_REVALIDATE,
       tags: ["catalog-categories"],
     });
 
     const g = data.productGroup;
-    if (!g?.slug || !g.name) return null;
+    /* Вимкнена гілка за прямим посиланням теж не відкривається */
+    if (!g || !isShownGroup(g)) return null;
 
     return {
       id: g.id,
-      slug: g.slug,
-      name: g.name,
+      slug: g.slug!,
+      name: g.name!,
       breadcrumbs: clean(g.breadCrumbs),
       children: (g.children?.edges ?? [])
-        .filter((c) => c.isActive !== false && c.slug && c.name)
+        .filter((c) => isShownGroup(c))
         .map((c) => ({
           id: c.id,
           slug: c.slug!,

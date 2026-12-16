@@ -1,6 +1,7 @@
 import { hasStock } from "@/lib/stock";
 import { gql } from "@/lib/api/graphql";
 import { getApiAuth } from "@/lib/api/session";
+import { searchCatalog } from "@/lib/api/catalog-search";
 import { queryVariants, stripSeparators } from "@/lib/search";
 
 /** Пропозиція складу. `id` — саме те, що приймає addCartItem */
@@ -53,6 +54,8 @@ export type Analogue = {
   name: string;
   brand: string | null;
   image: string | null;
+  /** Усі фото аналога (головне першим) — для вікна з гортанням */
+  images: string[];
   /** Код якості виробника: O, Q, PC, PJB, PJ, P, ZJ, Z */
   quality: string | null;
   /** Характеристики для підказки над значком «i» */
@@ -156,6 +159,7 @@ type Response = {
           num: string | null;
           name: string | null;
           slug: string | null;
+          image?: string | null;
           images: string[] | null;
           manufacturer: { name: string | null } | null;
           specs: {
@@ -280,6 +284,7 @@ const PRODUCT = /* GraphQL */ `
             num
             name
             slug
+            image
             images
             manufacturer {
               name
@@ -457,6 +462,9 @@ export async function getProduct(id: string): Promise<Product | null> {
       return [];
     if (analogueSeen.has(cp.id)) return [];
     analogueSeen.add(cp.id);
+    const photos = [
+      ...new Set([cp.image, ...(cp.images ?? [])].filter(Boolean)),
+    ] as string[];
     return [
       {
         id: cp.id,
@@ -464,7 +472,8 @@ export async function getProduct(id: string): Promise<Product | null> {
         num: cp.num ?? "",
         name: cp.name?.trim() || "",
         brand: cp.manufacturer?.name ?? null,
-        image: cp.images?.[0] ?? null,
+        image: photos[0] ?? null,
+        images: photos,
         quality: qualityOf(cp.specs?.edges),
         specs: (cp.specs?.edges ?? [])
           .filter((e) => e.spec?.name && e.value)
@@ -578,6 +587,32 @@ const PROMO_PRODUCTS = /* GraphQL */ `
   }
 `;
 
+function toPromoItem(
+  p: ListResponse["promoProductAll"]["edges"][number],
+): ProductListItem {
+  return {
+    id: p.id,
+    slug: p.slug ?? "",
+    num: p.num ?? "",
+    name: p.name ?? "Товар",
+    images: [
+      ...new Set([p.image, ...(p.images ?? [])].filter(Boolean)),
+    ] as string[],
+    brand: p.manufacturer?.name ?? null,
+    offerId: p.price?.id ?? null,
+    price: p.price?.priceUser ?? p.price?.priceOut ?? null,
+    oldPrice:
+      p.price?.isProductDiscount &&
+      p.price.priceUser != null &&
+      p.price.priceOut != null &&
+      p.price.priceOut > p.price.priceUser
+        ? p.price.priceOut
+        : null,
+    count: p.price?.count ?? null,
+    canBuy: Boolean(p.price?.canBuy),
+  };
+}
+
 /** Спецпропозиції для головної. Порожній масив, якщо API недоступний */
 export async function getPromoProducts(
   perPage = 8,
@@ -591,29 +626,75 @@ export async function getPromoProducts(
       inUah: true,
     });
 
-    return data.promoProductAll.edges.map((p) => ({
-      id: p.id,
-      slug: p.slug ?? "",
-      num: p.num ?? "",
-      name: p.name ?? "Товар",
-      images: [
-        ...new Set([p.image, ...(p.images ?? [])].filter(Boolean)),
-      ] as string[],
-      brand: p.manufacturer?.name ?? null,
-      offerId: p.price?.id ?? null,
-      price: p.price?.priceUser ?? p.price?.priceOut ?? null,
-      oldPrice:
-        p.price?.isProductDiscount &&
-        p.price.priceUser != null &&
-        p.price.priceOut != null &&
-        p.price.priceOut > p.price.priceUser
-          ? p.price.priceOut
-          : null,
-      count: p.price?.count ?? null,
-      canBuy: Boolean(p.price?.canBuy),
-    }));
+    return data.promoProductAll.edges.map(toPromoItem);
   } catch {
     return [];
+  }
+}
+
+const PROMO_PAGE = /* GraphQL */ `
+  query PromoPage($page: Int, $perPage: Int) {
+    promoProductAll(page: $page, perPage: $perPage) {
+      totalCount
+      edges {
+        id
+        slug
+        num
+        name
+        image
+        images
+        manufacturer {
+          name
+        }
+        price {
+          id
+          priceOut
+          priceUser
+          isProductDiscount
+          count
+          deliveryDaysHumanize
+          canBuy
+        }
+      }
+    }
+  }
+`;
+
+export type PromoPage = {
+  items: ProductListItem[];
+  pagesCount: number;
+  totalCount: number;
+};
+
+/** Сторінка списку «Рекомендуємо» з пагінацією. API недоступний — порожній список */
+export async function getPromoPage(
+  page: number,
+  perPage: number,
+): Promise<PromoPage> {
+  const auth = await getApiAuth();
+
+  try {
+    const data = await gql<{
+      promoProductAll: {
+        totalCount: number | null;
+        edges: ListResponse["promoProductAll"]["edges"];
+      };
+    }>(PROMO_PAGE, {
+      variables: { page, perPage },
+      auth,
+      inUah: true,
+    });
+
+    /* Поле pagesCount на бекенді падає, тому сторінки рахуємо з totalCount */
+    const { edges } = data.promoProductAll;
+    const totalCount = data.promoProductAll.totalCount ?? edges.length;
+    return {
+      items: edges.map(toPromoItem),
+      pagesCount: Math.max(1, Math.ceil(totalCount / perPage)),
+      totalCount,
+    };
+  } catch {
+    return { items: [], pagesCount: 1, totalCount: 0 };
   }
 }
 
@@ -912,7 +993,13 @@ export async function searchProducts(
   query: string,
   page = 1,
   perPage = 24,
-): Promise<{ items: ProductListItem[]; total: number; corrected?: string }> {
+): Promise<{
+  items: ProductListItem[];
+  total: number;
+  corrected?: string;
+  /** Самого номера немає в продажу — показані його аналоги */
+  analogs?: boolean;
+}> {
   /* Спершу артикул без пробілів і дефісів («1 457 429 118» → 1457429118);
      якщо так нічого немає, пробуємо запит як є — раптом дефіс частина номера */
   const clean = stripSeparators(query);
@@ -928,6 +1015,32 @@ export async function searchProducts(
   for (const corrected of queryVariants(clean || query)) {
     const retry = await queryProducts(corrected, page, perPage);
     if (retry.total > 0) return { ...retry, corrected };
+  }
+
+  /* productAll(num:) не повертає товар без жодної пропозиції складу, хоча
+     картка в каталозі є (і сторінка товару працює). Шукаємо його через
+     advancedSearch, а коли й так нічого — показуємо аналоги за кросами:
+     товару немає в наявності, але для нього є заміни. */
+  const number = clean || query.trim();
+  const slice = <T>(list: T[]) =>
+    list.slice((page - 1) * perPage, page * perPage);
+
+  try {
+    const exact = await searchCatalog({ num: number, type: "exact" });
+    if (exact.items.length > 0) {
+      return { items: slice(exact.items), total: exact.items.length };
+    }
+
+    const cross = await searchCatalog({ cross: number });
+    if (cross.items.length > 0) {
+      return {
+        items: slice(cross.items),
+        total: cross.items.length,
+        analogs: true,
+      };
+    }
+  } catch {
+    /* Запасний пошук не вдався — віддаємо порожню видачу, як і раніше */
   }
   return found;
 }

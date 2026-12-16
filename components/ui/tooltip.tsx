@@ -10,6 +10,7 @@ export function Tooltip({
   children,
   label,
   align = "start",
+  interactive = false,
   className,
 }: {
   /** Що наводимо: іконка чи текст */
@@ -20,6 +21,11 @@ export function Tooltip({
   label: string;
   /** end-until-lg: притиснута до правого краю, а від lg — до лівого */
   align?: "start" | "center" | "end" | "end-until-lg";
+  /**
+   * Підказку можна навести мишею й прокручувати (довгі списки). Звичайна
+   * непомітна для курсора: вона лише показує текст.
+   */
+  interactive?: boolean;
   className?: string;
 }) {
   return (
@@ -34,9 +40,18 @@ export function Tooltip({
       </span>
       <span
         role="tooltip"
+        /* Фокусований, щоб дотик усередині підказки не закривав її */
+        tabIndex={interactive ? -1 : undefined}
         className={cn(
-          "pointer-events-none invisible absolute top-full z-30 mt-1 w-max rounded-[4px] border border-line bg-white p-2.5 text-[14px] leading-[1.4] text-black opacity-0 shadow-[0_4px_4px_rgba(0,0,0,0.25)] transition-opacity duration-150",
+          "pointer-events-none invisible absolute top-full z-30 mt-1 w-max rounded-[4px] border border-line bg-white p-2.5 text-[14px] leading-[1.4] text-black opacity-0 shadow-[0_4px_4px_rgba(0,0,0,0.25)] outline-none transition-opacity duration-150",
           "group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100",
+          /* Курсор іде від іконки до списку навскіс і мить стоїть поза обома,
+             тому закривається підказка із затримкою: за цей час її можна
+             перехопити. Прихована (visibility) вона для миші невидима,
+             тож pointer-events можна не вимикати. Прозорий місток над нею
+             закриває проміжок 4px під іконкою. */
+          interactive &&
+            "pointer-events-auto transition-[opacity,visibility] delay-300 group-focus-within:delay-0 group-hover:delay-0 before:absolute before:inset-x-0 before:-top-1 before:h-1 before:content-['']",
           align === "center" && "left-1/2 -translate-x-1/2",
           align === "start" && "left-0",
           align === "end" && "right-0",

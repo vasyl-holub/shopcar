@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Camera,
   CarFront,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   PlayCircle,
   House,
@@ -49,6 +51,8 @@ export type OfferProduct = {
   num: string;
   name: string;
   image: string | null;
+  /** Усі фото товару: у вікні з фото їх можна гортати */
+  images?: string[];
   /** Є лише в аналогів: ведемо на їхню сторінку */
   href?: string;
   /** На які авто підходить (характеристика «Модель»), для підказки з авто */
@@ -350,7 +354,7 @@ function OfferLine({
   return (
     <div className="grid min-h-9 grid-cols-[minmax(0,1fr)_24px_86px_76px] items-center gap-x-1 md:grid-cols-[200px_36px_112px_110px] md:gap-x-3.5 lg:grid-cols-[204px_38px_112px_120px] lg:gap-3.5">
       <div className="flex min-w-0 items-center gap-1.5 md:gap-2.5 lg:gap-3">
-        <span className="flex w-[76px] shrink-0 items-center gap-1 md:w-[84px] lg:w-[88px]">
+        <span className="flex w-[60px] shrink-0 items-center gap-1">
           {store?.isLocal ? (
             withTitle(<StoreIcon fallback="storage" className="h-5 lg:h-6" />)
           ) : (
@@ -461,12 +465,15 @@ function IconSlot({
   icon,
   tip,
   onClick,
+  interactive,
 }: {
   active: boolean;
   label: string;
   icon: React.ReactNode;
   tip: React.ReactNode;
   onClick?: () => void;
+  /** Підказку можна прокручувати (довгий список) */
+  interactive?: boolean;
 }) {
   if (!active) {
     return (
@@ -494,7 +501,7 @@ function IconSlot({
   );
 
   return (
-    <Tooltip label={label} trigger={trigger}>
+    <Tooltip label={label} trigger={trigger} interactive={interactive}>
       {tip}
     </Tooltip>
   );
@@ -514,6 +521,92 @@ function ColumnsHead({ className }: { className?: string }) {
       <span>Ціна</span>
       <span />
     </div>
+  );
+}
+
+/**
+ * Вікно з фото товару. Коли фото більше одного — стрілки по боках
+ * (і клавіші ← →) та лічильник; одне фото показується як раніше.
+ */
+function PhotoModal({
+  product,
+  onClose,
+}: {
+  product: OfferProduct;
+  onClose: () => void;
+}) {
+  const photos = product.images?.length
+    ? product.images
+    : product.image
+      ? [product.image]
+      : [];
+  const total = photos.length;
+  const [index, setIndex] = useState(0);
+  /* Для зламаного фото ProductPhoto сам шукає наступне джерело, тож
+     у нього передаємо всі кадри, починаючи з поточного */
+  const sources = [...photos.slice(index), ...photos.slice(0, index)];
+
+  const go = (step: number) => setIndex((i) => (i + step + total) % total);
+
+  useEffect(() => {
+    if (total < 2) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "ArrowLeft") setIndex((i) => (i - 1 + total) % total);
+      if (ev.key === "ArrowRight") setIndex((i) => (i + 1) % total);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [total]);
+
+  const arrow =
+    "absolute top-1/2 z-10 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-orange transition-colors hover:bg-orange hover:text-white";
+
+  return (
+    <Modal title={product.name} onClose={onClose}>
+      <div className="flex flex-col items-center gap-3 p-2.5 text-center">
+        <span className="relative block aspect-square w-full max-w-[480px]">
+          <ProductPhoto
+            key={index}
+            sources={sources}
+            alt={product.name}
+            article={product.num}
+            width={480}
+            height={480}
+            sizes="(min-width: 1024px) 480px, 90vw"
+            className="size-full object-contain"
+            placeholderIconClassName="size-16"
+          />
+          {total > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => go(-1)}
+                aria-label="Попереднє фото"
+                className={`${arrow} left-0`}
+              >
+                <ChevronLeft aria-hidden className="size-6" />
+              </button>
+              <button
+                type="button"
+                onClick={() => go(1)}
+                aria-label="Наступне фото"
+                className={`${arrow} right-0`}
+              >
+                <ChevronRight aria-hidden className="size-6" />
+              </button>
+            </>
+          )}
+        </span>
+        <p className="text-[14px] leading-[1.4] text-shop-black">
+          {[product.brand, product.num].filter(Boolean).join(" ")}
+          {total > 1 && (
+            <span className="ml-2 text-muted">
+              {index + 1} / {total}
+            </span>
+          )}
+        </p>
+      </div>
+    </Modal>
   );
 }
 
@@ -561,9 +654,10 @@ function ProductIcons({
         active={cars.length > 0 || Boolean(product.fits)}
         label="На які авто підходить"
         icon={<CarFront aria-hidden className={icon} strokeWidth={1.75} />}
+        interactive={cars.length > 0}
         tip={
           cars.length > 0 ? (
-            <span className="flex max-h-[320px] max-w-[320px] flex-col gap-1 overflow-hidden">
+            <span className="scrollbar-thin flex max-h-[min(320px,50vh)] max-w-[min(320px,calc(100vw-96px))] flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
               {cars.map((c) => (
                 <span key={`${c.brand}${c.model}`}>
                   <span className="font-semibold">{c.brand}</span>{" "}
@@ -627,25 +721,7 @@ function ProductIcons({
         </Modal>
       )}
       {photoOpen && product.image && (
-        <Modal title={product.name} onClose={() => setPhotoOpen(false)}>
-          <div className="flex flex-col items-center gap-3 p-2.5 text-center">
-            <span className="relative block aspect-square w-full max-w-[480px]">
-              <ProductPhoto
-                sources={[product.image]}
-                alt={product.name}
-                article={product.num}
-                width={480}
-                height={480}
-                sizes="(min-width: 1024px) 480px, 90vw"
-                className="size-full object-contain"
-                placeholderIconClassName="size-16"
-              />
-            </span>
-            <p className="text-[14px] leading-[1.4] text-shop-black">
-              {[product.brand, product.num].filter(Boolean).join(" ")}
-            </p>
-          </div>
-        </Modal>
+        <PhotoModal product={product} onClose={() => setPhotoOpen(false)} />
       )}
     </div>
   );

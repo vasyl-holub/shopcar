@@ -72,17 +72,18 @@ export const pickup = {
   hours: "Пн–Пт 9:00–17:00, Сб 9:00–13:00",
 } as const;
 
-/** Службова навігація зверху: групи розділяє «•», у групі — «|» */
-export const topNav = [
-  [{ label: "Контакти", href: "/contacts" }],
-  [{ label: "Компанія", href: "/about" }],
-  [
-    { label: "Замовлення", href: "/delivery" },
-    { label: "Доставка", href: "/delivery" },
-  ],
-  [{ label: "Оплата", href: "/payment" }],
-  [{ label: "Новини", href: "/blog" }],
-] as const;
+/**
+ * Стандартна службова навігація зверху. Справжнє меню веде замовник в
+ * адмінці (прапорець «М» у сторінках), див. getTopMenu у lib/api/pages.ts;
+ * цей перелік показуємо, коли бекенд недоступний або в меню нічого немає.
+ */
+export const defaultTopNav: NavLink[] = [
+  { label: "Контакти", href: "/contacts" },
+  { label: "Компанія", href: "/about" },
+  { label: "Замовлення і доставка", href: "/delivery" },
+  { label: "Оплата", href: "/payment" },
+  { label: "Новини", href: "/blog" },
+];
 
 /** Графік роботи з макета: підписи днів і години */
 export const schedule = [

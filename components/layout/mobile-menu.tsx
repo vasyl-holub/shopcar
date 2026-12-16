@@ -7,7 +7,7 @@ import { ShopIcon } from "@/components/ui/shop-icon";
 import { buttonClasses } from "@/components/ui/button";
 import { PartRequestButton } from "@/components/requests/part-request-modal";
 import { AdvancedSearchButton } from "@/components/search/advanced-search-modal";
-import { schedule, site, topNav } from "@/lib/site";
+import { schedule, site, type NavLink } from "@/lib/site";
 import { CatalogDrawer } from "@/components/layout/catalog-drawer";
 import type { CatalogTreeNode } from "@/lib/api/catalog";
 import type { Messenger } from "@/lib/api/messengers";
@@ -37,10 +37,12 @@ export function MobileMenu({
   rates,
   catalog,
   messengers,
+  topMenu,
 }: {
   rates: CurrencyRate[];
   catalog: CatalogTreeNode[];
   messengers: Messenger[];
+  topMenu: NavLink[];
 }) {
   /* mounted — панель у DOM, shown — панель у відкритому стані.
      Два стани потрібні, щоб анімація встигла програтися і на закритті:
@@ -185,23 +187,15 @@ export function MobileMenu({
                 aria-label="Службова навігація"
                 className="flex flex-col gap-2"
               >
-                {topNav.map((group) => (
-                  <div key={group[0].label} className={cn(navItem, "gap-3.5")}>
-                    {group.map((link, j) => (
-                      <span
-                        key={link.label}
-                        className="flex items-center gap-3.5"
-                      >
-                        {j > 0 && <span aria-hidden>|</span>}
-                        <Link
-                          href={link.href}
-                          onClick={close}
-                          className="hover:text-orange"
-                        >
-                          {link.label}
-                        </Link>
-                      </span>
-                    ))}
+                {topMenu.map((link) => (
+                  <div key={link.href} className={cn(navItem, "gap-3.5")}>
+                    <Link
+                      href={link.href}
+                      onClick={close}
+                      className="hover:text-orange"
+                    >
+                      {link.label}
+                    </Link>
                   </div>
                 ))}
               </nav>

@@ -28,12 +28,16 @@ export default async function SearchPage({
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const { items, total, corrected } = await searchProducts(q, page, PER_PAGE);
+  const { items, total, corrected, analogs } = await searchProducts(
+    q,
+    page,
+    PER_PAGE,
+  );
 
   /* Єдиний збіг — показувати список з одного рядка нема сенсу, ведемо
      одразу на товар. redirect поза Server Action замінює запис в історії,
      тож «Назад» веде на сторінку до пошуку, а не знову сюди. */
-  const only = total === 1 ? items[0] : undefined;
+  const only = total === 1 && !analogs ? items[0] : undefined;
   if (only?.slug && only.id) redirect(`/part/${only.slug}/${only.id}`);
 
   /* Розкладка виправлена автоматично — переходи між сторінками тримають
@@ -87,9 +91,11 @@ export default async function SearchPage({
 
         {q && (
           <p className="text-[14px] leading-[1.4] text-muted">
-            {total > 0
-              ? `Знайдено ${pluralize(total, "позиція", "позиції", "позицій")}`
-              : "За цим номером нічого не знайшли"}
+            {analogs
+              ? `Товару з номером «${q}» немає в наявності, але є аналоги: ${pluralize(total, "позиція", "позиції", "позицій")}`
+              : total > 0
+                ? `Знайдено ${pluralize(total, "позиція", "позиції", "позицій")}`
+                : "За цим номером нічого не знайшли"}
           </p>
         )}
 
