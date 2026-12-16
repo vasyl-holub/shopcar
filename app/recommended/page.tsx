@@ -3,12 +3,11 @@ import { notFound } from "next/navigation";
 import { getPromoPage } from "@/lib/api/product";
 import { PageContainer } from "@/components/ui/page-container";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { Pagination } from "@/components/ui/pagination";
-import { ProductCard } from "@/components/shop/product-card";
+import { RecommendedListing } from "@/components/shop/recommended-listing";
 import { PromoBanner, PromoStrip } from "@/components/shop/promo";
 
-/** 20 ділиться і на 4 колонки (планшет), і на 5 (desktop) — без неповних рядів */
-const PER_PAGE = 20;
+import { loadMoreRecommendedAction } from "./load-more-action";
+import { RECOMMENDED_PER_PAGE as PER_PAGE } from "./per-page";
 
 export const revalidate = 300;
 
@@ -18,10 +17,6 @@ export const metadata: Metadata = {
     "Рекомендовані товари магазину Shopcar: автозапчастини за вигідними цінами з наявністю та швидкою доставкою по Україні.",
   alternates: { canonical: "/recommended" },
 };
-
-function hrefFor(page: number) {
-  return page === 1 ? "/recommended" : `/recommended?page=${page}`;
-}
 
 export default async function RecommendedPage({
   searchParams,
@@ -54,24 +49,13 @@ export default async function RecommendedPage({
             Рекомендованих товарів поки немає. Зазирніть трохи згодом.
           </p>
         ) : (
-          <div className="mt-5 flex flex-col items-center gap-[30px] md:mt-[30px] lg:gap-[60px]">
-            <div className="grid w-full grid-cols-2 gap-2.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-4">
-              {items.map((p) => (
-                <ProductCard
-                  key={p.id}
-                  product={p}
-                  className="w-full lg:w-full"
-                />
-              ))}
-            </div>
-
-            <Pagination
-              current={page}
-              total={pagesCount}
-              hrefFor={hrefFor}
-              className="max-md:w-full max-md:justify-between md:justify-center"
-            />
-          </div>
+          <RecommendedListing
+            items={items}
+            page={page}
+            pages={pagesCount}
+            basePath="/recommended"
+            loadMore={loadMoreRecommendedAction}
+          />
         )}
       </PageContainer>
 

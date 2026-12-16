@@ -4,9 +4,10 @@ import { cmsMetadata } from "@/lib/api/pages";
 import { getArticles } from "@/lib/api/content";
 import { PageContainer } from "@/components/ui/page-container";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { Pagination } from "@/components/ui/pagination";
-import { ArticleCard } from "@/components/blog/article-card";
+import { BlogListing } from "@/components/blog/blog-listing";
+import { articleCardData } from "@/components/blog/article-card";
 import { PromoBanner, PromoStrip } from "@/components/shop/promo";
+import { loadMoreArticlesAction } from "./load-more-action";
 
 export async function generateMetadata(): Promise<Metadata> {
   /* Заголовок і опис веде замовник в адмінці — сторінка "news" */
@@ -17,10 +18,6 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 
   return meta;
-}
-
-function hrefFor(page: number) {
-  return page === 1 ? "/blog" : `/blog?page=${page}`;
 }
 
 export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
@@ -53,22 +50,13 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
             Новин поки немає. Зазирніть трохи згодом.
           </p>
         ) : (
-          <>
-            <div className="mt-5 grid gap-5 sm:grid-cols-2 md:mt-[30px] lg:grid-cols-3 lg:gap-10">
-              {edges.map((article) => (
-                <ArticleCard key={article.id} article={article} />
-              ))}
-            </div>
-
-            <div className="mt-[30px] lg:mt-[60px]">
-              <Pagination
-                current={page}
-                total={pagesCount}
-                hrefFor={hrefFor}
-                className="w-full justify-between md:justify-center"
-              />
-            </div>
-          </>
+          <BlogListing
+            items={edges.map(articleCardData)}
+            page={page}
+            pages={pagesCount}
+            basePath="/blog"
+            loadMore={loadMoreArticlesAction}
+          />
         )}
       </PageContainer>
 

@@ -42,7 +42,9 @@ export async function getSitePage(slug: string): Promise<SitePage | null> {
       } | null;
     }>(SITE_PAGE, {
       variables: { slug },
-      revalidate: 60 * 60 * 24,
+      /* Тексти сторінок клієнт правляє в адмінці й чекає змін на сайті,
+         тож тримаємо кеш недовго */
+      revalidate: 60 * 5,
       tags: ["site-page", `site-page:${slug}`],
     });
 
@@ -71,6 +73,8 @@ export async function getSitePage(slug: string): Promise<SitePage | null> {
 const PAGE_ROUTES: Record<string, string> = {
   contacts: "/contacts",
   company: "/about",
+  /* Нова сторінка «Компанія»: з неї береться текст сторінки /about */
+  about: "/about",
   info: "/delivery",
   payment: "/payment",
   news: "/blog",

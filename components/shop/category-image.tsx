@@ -12,10 +12,12 @@ import { isRemoteImage, mediaMirrors } from "@/lib/images";
  */
 export function CategoryImage({
   src,
+  alt = "",
   sizes,
   className,
 }: {
   src: string;
+  alt?: string;
   sizes: string;
   className?: string;
 }) {
@@ -29,7 +31,7 @@ export function CategoryImage({
     <Image
       key={current}
       src={current}
-      alt=""
+      alt={alt}
       fill
       sizes={sizes}
       className={className}
